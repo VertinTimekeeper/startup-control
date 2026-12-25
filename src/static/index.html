@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="startup-token" content="__CSRF_TOKEN__">
+  <title>启动项管家</title>
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <main class="shell">
+    <header class="hero">
+      <div class="hero-top">
+        <a class="brand" href="/" aria-label="启动项管家首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M7.2 3.8v3.4M16.8 3.8v3.4M6.2 5.5h11.6a2.7 2.7 0 0 1 2.7 2.7v9.1a2.7 2.7 0 0 1-2.7 2.7H6.2a2.7 2.7 0 0 1-2.7-2.7V8.2a2.7 2.7 0 0 1 2.7-2.7Z"/><path d="M8.5 11.5h7M8.5 15h4.2"/></svg>
+          </span>
+          <span>
+            <strong>启动项管家</strong>
+            <small>Startup Control</small>
+          </span>
+        </a>
+        <div class="hero-actions">
+          <span class="local-badge"><i></i>仅在本机运行</span>
+          <button class="icon-button" id="refreshButton" type="button" aria-label="刷新状态" title="刷新状态">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 8.2A7 7 0 0 1 18.7 9M17.9 15.8A7 7 0 0 1 5.3 15"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow">开机与登录启动项</p>
+        <h1>把自启动，<span>握在自己手里。</span></h1>
+        <p class="hero-description">看清每个后台项目为何启动、现在是否在运行，再用一个开关决定它要不要继续。</p>
+      </div>
+      <div class="summary-grid" id="summaryGrid" aria-live="polite">
+        <div class="summary-card skeleton"></div>
+        <div class="summary-card skeleton"></div>
+        <div class="summary-card skeleton"></div>
+        <div class="summary-card skeleton"></div>
+      </div>
+    </header>
+
+    <section class="notice" aria-label="开关行为说明">
+      <span class="notice-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 3.5 4.5 6.8v5.5c0 4.3 3.1 7 7.5 8.2 4.4-1.2 7.5-3.9 7.5-8.2V6.8L12 3.5Z"/><path d="m9 12 2 2 4-4"/></svg>
+      </span>
+      <div>
+        <strong>开关会立即生效，并记住到下次登录或开机。</strong>
+        <p>关闭会停止当前后台进程；系统级服务在切换时由 macOS 请求管理员授权。Apple 自带的系统守护进程不在可修改范围内。</p>
+      </div>
+    </section>
+
+    <section class="panel launchd-panel" aria-labelledby="launchdTitle">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">可直接控制</p>
+          <h2 id="launchdTitle">登录与系统服务</h2>
+          <p class="section-subtitle" id="launchSubtitle">正在核对直接控制权限…</p>
+        </div>
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input id="searchInput" type="search" placeholder="搜索名称、标识或程序" autocomplete="off" aria-label="搜索启动项">
+          <kbd>⌘ F</kbd>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="filters" id="filters" role="tablist" aria-label="筛选启动项">
+          <button class="filter active" type="button" data-filter="all" role="tab" aria-selected="true">全部</button>
+          <button class="filter" type="button" data-filter="running" role="tab" aria-selected="false">正在运行</button>
+          <button class="filter" type="button" data-filter="on" role="tab" aria-selected="false">已开启</button>
+          <button class="filter" type="button" data-filter="off" role="tab" aria-selected="false">已关闭</button>
+          <button class="filter" type="button" data-filter="admin" role="tab" aria-selected="false">需管理员</button>
+        </div>
+        <span class="result-count" id="resultCount"></span>
+      </div>
+      <div class="item-list" id="launchdList" aria-live="polite">
+        <div class="loading-row"><span></span><span></span><span></span></div>
+        <div class="loading-row"><span></span><span></span><span></span></div>
+        <div class="loading-row"><span></span><span></span><span></span></div>
+      </div>
+      <div class="empty-state" id="launchdEmpty" hidden>
+        <span aria-hidden="true">⌕</span>
+        <strong>没有符合条件的项目</strong>
+        <p>换一个关键词或筛选条件试试。</p>
+      </div>
+    </section>
+
+    <section class="panel managed-panel" aria-labelledby="managedTitle">
+      <div class="section-heading managed-heading">
+        <div>
+          <p class="eyebrow">macOS 统一管理</p>
+          <h2 id="managedTitle">App 登录项与后台活动</h2>
+          <p class="section-subtitle">macOS 不允许一个 App 直接替其他 App 拨动这些开关，因此这里显示真实状态，并提供系统设置直达入口。</p>
+        </div>
+        <button class="settings-button" id="openSettingsButton" type="button">
+          打开系统设置
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+        </button>
+      </div>
+      <div class="managed-toolbar">
+        <label class="check-control">
+          <input id="showManagedOff" type="checkbox">
+          <span class="checkmark"></span>
+          显示已关闭项目
+        </label>
+        <span class="result-count" id="managedCount"></span>
+      </div>
+      <div class="managed-grid" id="managedList" aria-live="polite"></div>
+      <div class="empty-state" id="managedEmpty" hidden>
+        <span aria-hidden="true">✓</span>
+        <strong>没有匹配的托管项目</strong>
+        <p>可以勾选“显示已关闭项目”查看全部记录。</p>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        <span class="footer-dot"></span>
+        <span id="updatedAt">正在读取本机状态…</span>
+      </div>
+      <div>
+        <span>服务只侦听 127.0.0.1</span>
+        <span class="footer-separator">·</span>
+        <span>数据不会离开这台 Mac</span>
+      </div>
+    </footer>
+  </main>
+
+  <div class="toast-stack" id="toastStack" aria-live="assertive" aria-atomic="true"></div>
+</body>
+</html>
